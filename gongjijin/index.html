@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#123f36">
+  <meta name="description" content="北京住房公积金政策问答，支持市民咨询与坐席辅助，回答附政策来源。">
+  <title>北京公积金政策问答 · Mossbell</title>
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <a class="skip" href="#question">直接输入问题</a>
+  <div class="app">
+    <button class="scrim" id="scrim" aria-label="关闭对话列表" hidden></button>
+    <aside id="sidebar" class="rail" aria-label="对话导航">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>Mossbell</span></div>
+      <button id="new-chat" class="new-chat" type="button"><span class="plus" aria-hidden="true"></span>新对话</button>
+      <div class="history-label">最近对话</div><nav id="histories" aria-label="最近对话"></nav>
+      <a class="portfolio" href="/">返回作品集</a>
+    </aside>
+    <main class="main" id="main">
+      <header class="bar">
+        <button id="open-menu" class="menu" aria-label="打开对话列表" aria-expanded="false" aria-controls="sidebar" type="button"><span></span></button>
+        <div class="page-name">咨询工作台</div>
+        <div class="modes" role="group" aria-label="工作模式">
+          <button type="button" data-mode="citizen" aria-pressed="true">市民咨询</button>
+          <button type="button" data-mode="agent" aria-pressed="false">坐席辅助</button>
+        </div>
+      </header>
+      <div class="scroll" id="scroll">
+        <section class="welcome wrap" id="welcome" aria-labelledby="welcome-title">
+          <div class="heading"><div class="eyebrow"><span></span>北京住房公积金</div><h1 id="welcome-title">公积金政策问答</h1><p id="intro">缴存、提取和贷款政策，都可以在这里问。</p></div>
+          <div class="examples-title">从一个问题开始</div><div class="examples" id="examples"></div>
+        </section>
+        <section id="messages" class="messages wrap" aria-label="对话内容" hidden></section>
+      </div>
+      <div class="composer-area"><div class="wrap">
+        <form id="form" class="composer"><label for="question" class="sr-only">咨询问题</label>
+          <textarea id="question" rows="2" placeholder="输入公积金问题…" enterkeyhint="send" required></textarea>
+          <div class="composer-foot"><span class="keyboard-tip">Enter 发送，Shift + Enter 换行</span><button class="send" id="send" type="submit" aria-label="发送问题" disabled>发送<span class="send-icon" aria-hidden="true"></span></button></div>
+        </form>
+        <p class="notice">个人作品演示 · 办理以<a href="https://gjj.beijing.gov.cn/" target="_blank" rel="noopener noreferrer">北京住房公积金管理中心</a>规定为准</p>
+      </div></div>
+    </main>
+  </div>
+  <div id="status" class="sr-only" role="status" aria-live="polite"></div>
+  <noscript>请启用 JavaScript 使用问答。政策文件可在<a href="https://gjj.beijing.gov.cn/">北京住房公积金管理中心网站</a>查阅。</noscript>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>
