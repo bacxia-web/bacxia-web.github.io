@@ -278,6 +278,17 @@ button:disabled {
   font-weight:600;
 }
 
+.documents-entry {
+  margin-left:auto;
+  padding:8px 10px;
+  color:var(--green);
+  font-size:.88rem;
+  font-weight:600;
+  text-decoration:underline;
+  text-underline-offset:4px;
+  white-space:nowrap;
+}
+
 .modes {
   display:inline-flex;
   border:1px solid #dce4de;
@@ -690,7 +701,11 @@ button:disabled {
     font-size:.89rem;
   }
   .modes {
-    margin-left:auto;
+    flex-shrink:0;
+  }
+  .documents-entry {
+    padding-inline:3px;
+    font-size:.82rem;
   }
   .modes button {
     font-size:.8rem;
@@ -784,6 +799,16 @@ button:disabled {
   }
   .chat-remove {
     opacity:.8;
+  }
+}
+
+@media(max-width:400px) {
+  .bar .page-name {
+    display:none;
+  }
+  .documents-entry {
+    margin-left:0;
+    margin-right:auto;
   }
 }
 

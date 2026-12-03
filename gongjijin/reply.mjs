@@ -1,7 +1,9 @@
 import { answerQuestion } from './engine.mjs';
 import { answerEndpoint } from './runtime.mjs';
+import { refreshPolicyDocuments } from './policies.mjs';
 
 export async function replyToQuestion(question, history = [], options = {}) {
+  await refreshPolicyDocuments();
   const local = answerQuestion(question, history, options);
   if (!answerEndpoint || !local.canUseModel) return local;
 

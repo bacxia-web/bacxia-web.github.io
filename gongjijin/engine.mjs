@@ -1,6 +1,4 @@
-import { policies, sources } from './policies.mjs';
-
-const byId = new Map(policies.map(p => [p.id, p]));
+import { policies, sources, clausesById as byId } from './policies.mjs';
 const format = n => Number(n).toLocaleString('zh-CN', {maximumFractionDigits: 2});
 const result = (intent, text, ids = []) => ({ intent, text, sources: [...new Set(ids)].map(id => sources[id]).filter(Boolean) });
 const normalized = s => String(s ?? '').normalize('NFKC').replace(/(?<=\d),(?=\d{3}(?:\D|$))/g, '').replace(/\s+/g, '');
@@ -10,6 +8,20 @@ function record(intent, ids, mode) {
   const rows = ids.map(id => byId.get(id)).filter(p => p && (p.active || mode === 'agent'));
   return result(intent, rows.map(p => (p.active ? '' : '已失效的旧口径：') + p.text).join('\n'), rows.map(p => p.source));
 }
+
+// These revisions couple the old hand-written calculations to the specific clauses checked for them.
+// Changed/new text can be quoted immediately; an updated formula must be verified separately.
+const checkedRevision = {
+  "S1a.1":"c81s0l", "S1a.2":"cu9g7s", "S1a.3":"1i5x8k", "S1a.4":"1pfke5b", "S1a.5":"t9nwyo", "S1a.6":"1f84hzt", "S1a.7":"19m0f6k", "S1a.8":"p6chog", "S1a.9":"zsarz4", "S1a.10":"1lxucco", "S1a.11":"13dyos1", "S1a.12":"1810tk9", "S1a.13":"18l45qt", "S1a.14":"1wnb47m",
+  "S1b.1":"by9fxx", "S1b.2":"558lpo",
+  "S2.1":"3ewj4a", "S2.2":"11ae09l", "S2.3":"1jtehzo", "S2.4":"ssfxwd", "S2.5":"8f63rd", "S2.6":"1oz23hy",
+  "S3.1":"1la2jb9", "S3.2":"1qrmobo", "S3.3":"gdo2rs", "S3.4":"xzx7qq", "S3.5":"88qbg6", "S3.6":"t1jxzg", "S3.7":"xplvpc",
+  "S4.1":"1o1j7gc", "S4.2":"14zzw5l", "S4.3":"cb22kf", "S4.4":"15wyjp5",
+  "S5.1":"7psd9r",
+  "S6.1":"ip9yak", "S6.2":"miqqwq", "S6.3":"1mrz1ol", "S6.4":"5g3o51", "S6.5":"k5eo6s", "S6.6":"l2epji",
+  "S7.1":"6wj4kp", "S7.2":"13aw8cs", "S7.3":"1cae9s7", "S7.4":"qezx4r",
+  "S8.1":"1wxdfng", "S8.2":"1wjdyhn"
+};
 
 const topics = [
   ['fraud', /假材料|虚假材料|套取|套现|骗提|假发票|伪造|合同.{0,10}(?:写高|虚报)|虚增租金/],
@@ -161,15 +173,15 @@ function contribution(text, mode, day) {
   });
   label += (rates.length > 1 ? '。\n' : '，') + lines.join('\n');
   if (!base && !prior && /刚涨|涨薪|涨到|调薪/.test(text)) label += '今年涨薪通常不直接改变按上年度工资核定的基数。';
-  const refs = ['annual','rounding'];
+  const refs = ['S4','annual','rounding'];
   if (lowBase - amount(lowBase,rates.length ? Math.max(...rates) : 12) < 2540) { label += '若扣款后工资低于最低工资标准，个人月缴额可按规定降低。'; refs.push('rules'); }
   return reply(label,refs);
 }
 
 function loan(text) {
-  const reply = msg => result('loan', msg, ['S6-original']);
-  if (/结清|再次购房|带押过户/.test(text)) return reply(byId.get('S6.5').text);
-  if (/上浮|城六区|绿[色建]|多子女|二孩/.test(text)) return reply(byId.get('S6.3').text);
+  const reply = msg => result('loan', msg, ['S6','S6-original']);
+  if (/结清|再次购房|带押过户/.test(text)) return reply(byId.get('S6.5')?.text || '缺少相关贷款条款。');
+  if (/上浮|城六区|绿[色建]|多子女|二孩/.test(text)) return reply(byId.get('S6.3')?.text || '缺少贷款上浮条款。');
   if (/每(?:交|缴存)?(?:一|1)年|每年/.test(text)) return reply('单人缴存每满一年对应20万元，夫妻双方缴存每年对应40万元，按年限较长的一方计算。未满一整年按一整年计算。');
   const couples = /夫妻(?:双方)?(?:都|均|共同)?(?:有)?(?:在)?(?:缴|交)|双方(?:都)?(?:缴|交)|两人(?:都)?(?:缴|交)|两个人(?:都)?(?:缴|交)|(?:爱人|老婆|丈夫|妻子|老公).{0,3}(?:都|各)(?:有)?(?:缴|交)/.test(text);
   const single = /一个人|单人|一人缴|1人缴|只有我|仅一人|只有一人/.test(text);
@@ -195,8 +207,8 @@ function loan(text) {
 function renovation(text) {
   const invoice = lastAfter(text,'发票金额|装修发票|增值税发票|装修(?:费|款|花了|花费|总价|金额)|发票') ?? bareFollowupMoney(text);
   const rule = '北京自住住房产权人或配偶可凭具备资质企业开具的装修增值税发票提取，最高为发票金额的50%，每套最多25万元；同一产权人就同一住房再次提取须间隔10年。';
-  if (invoice === null || invoice <= 0) return result('renovation',rule + (/多少|额度/.test(text) ? '你的装修发票金额是多少？' : ''),['S6-original']);
-  return result('renovation','若合规发票金额为' + format(invoice) + '元，按50%并计入每套25万元上限，最多可提' + format(Math.min(invoice/2,250000)/10000) + '万元。',['S6-original']);
+  if (invoice === null || invoice <= 0) return result('renovation',rule + (/多少|额度/.test(text) ? '你的装修发票金额是多少？' : ''),['S6','S6-original']);
+  return result('renovation','若合规发票金额为' + format(invoice) + '元，按50%并计入每套25万元上限，最多可提' + format(Math.min(invoice/2,250000)/10000) + '万元。',['S6','S6-original']);
 }
 
 function rent(text, mode) {
@@ -209,7 +221,7 @@ function rent(text, mode) {
   if (/有效期|多久.{0,5}(?:续|到期)|到期.{0,8}(?:重|再)/.test(text)) return record('rent',['S2.4'],mode);
   if (/季度|4500|1500|6000.{0,6}到账/.test(text)) {
     const msg = '无发票租房现行标准为每月2,000元，新申请按月提取，有效期一年。2023年6月5日调整时，原按季领取的旧申请从下次支付起至当期事项到期前才按每季6,000元发放；到期重新申请即按月提取。';
-    return reply(msg + (mode === 'agent' ? '\n已失效的旧口径为每季4,500元、每月1,500元。' : ''), mode === 'agent' ? ['S2','S1'] : ['S2']);
+    return reply(msg + (mode === 'agent' ? '\n已失效的旧口径为每季4,500元、每月1,500元。' : ''), mode === 'agent' ? ['S2','S1b'] : ['S2']);
   }
   if (/(?:没有|无|没)(?:有)?(?:租房)?发票|无票/.test(text)) {
     if (/共享|配偶|一起/.test(text)) return reply('无发票租房提取需夫妻双方各自申请，不能共享。',['S2']);
@@ -247,7 +259,6 @@ const policyExplanations = new Set(['retirement','exit','family','divorce','succ
 
 function dispatch(text, topic, mode, day) {
   if (topic === 'outside') return result('outside','这里提供北京住房公积金政策和金额测算。选房、投资或其他险种需咨询对应机构。');
-  if (topic === 'fraud') return result('fraud','虚构租金或伪造材料属于违规提取，金额明显失实会被核查。核实后须退回违规款项、冻结账户并记入不良信息库，五年内不予提取和贷款。',['S1','S3']);
   if (topic === 'account') return result('account','个人余额和审批进度可通过北京公积金APP、京通或12329查询。这里无法读取个人账户，请勿提供身份证号和账号。',['service']);
   const purchaseElsewhere = /(?:京外|北京以外|外地|天津|河北).{0,6}(?:购房|买房|住房)|(?:购房|买房).{0,4}(?:京外|外地|天津|河北)/.test(text);
   const explicitBeijing = /(?:在)?北京(?:市管)?(?:交的|缴纳|缴存)|在京缴存|缴存地(?:是|在|为)?北京/.test(text);
@@ -255,8 +266,11 @@ function dispatch(text, topic, mode, day) {
   if (foreignCity.test(text) && !(explicitBeijing && (purchaseElsewhere || residenceOnly)) &&
       !(topic === 'purchase' && purchaseElsewhere && !/异地缴存|在(?:天津|河北)缴/.test(text)))
     return result('jurisdiction','这里收录的是北京政策。其他城市的缴存基数、提取额度和办理条件，请查当地住房公积金管理中心。');
+  const edited = editedPolicyAnswer(text, topic, mode, day);
+  if (edited) return edited;
+  if (topic === 'fraud') return result('fraud','虚构租金或伪造材料属于违规提取，金额明显失实会被核查。核实后须退回违规款项、冻结账户并记入不良信息库，五年内不予提取和贷款。',['S1a','S3']);
   if (topic === 'branch') return branch(text);
-  if (topic === 'mixed') return result('mixed',renovation(text).text + '\n贷款另算。夫妻双方缴存按年限较长的一方每年40万元；请补充缴存年限和首套或二套。',['S6-original']);
+  if (topic === 'mixed') return result('mixed',renovation(text).text + '\n贷款另算。夫妻双方缴存按年限较长的一方每年40万元；请补充缴存年限和首套或二套。',['S6','S6-original']);
   if (topic === 'loan_gap') return result('uncovered','当前知识库没有收录这项贷款参数，请查北京住房公积金管理中心官网或拨打010-12329确认。',['service']);
   if (topic === 'contribution') return contribution(text,mode,day);
   if (topic === 'loan') return loan(text);
@@ -267,7 +281,7 @@ function dispatch(text, topic, mode, day) {
   if (topic === 'exit') {
     if (/港澳|外籍|台湾/.test(text)) return record(topic,['S1a.8'],mode);
     if (/非京|非本市|外地户口|不是北京|不是京籍/.test(text)) return record(topic,['S1a.7'],mode);
-    return result(topic,'离职销户取决于户籍和账户封存时间。你的户籍属于京籍、非京籍还是外籍及港澳台？',['S1']);
+    return result(topic,'离职销户取决于户籍和账户封存时间。你的户籍属于京籍、非京籍还是外籍及港澳台？',['S1a']);
   }
   const fixed = {refund:['S1a.12'], unpaid:['S1a.13'],
     family:['S1a.3'],retirement:['S1a.6'], divorce:['S1a.11'], succession:['S1a.10'], emigration:['S1a.9']};
@@ -275,12 +289,12 @@ function dispatch(text, topic, mode, day) {
   if (topic === 'purchase') {
     if (purchaseElsewhere && /全款/.test(text)) return record(topic,['S1a.4'],mode);
     if (/已经|之前|先租|租房提取后/.test(text) && /租房/.test(text)) return record(topic,['S1a.5'],mode);
-    return result(topic,'购房提取的条件和材料取决于房屋所在地及支付方式。住房在北京还是外地，准备全款购买还是贷款购买？',['S1']);
+    return result(topic,'购房提取的条件和材料取决于房屋所在地及支付方式。住房在北京还是外地，准备全款购买还是贷款购买？',['S1a']);
   }
   if (topic === 'withdrawal') {
     if (/本人|个人办|单位.{0,4}办|自己办/.test(text)) return record(topic,['S1a.2'],mode);
     if (/哪些|种类|什么情况|什么情形|可提取的情形/.test(text)) return record(topic,['S1a.1','S7.2'],mode);
-    return result(topic,'提取金额取决于用途。你要办理租房、购房、装修，还是退休或离职销户提取？',['S1']);
+    return result(topic,'提取金额取决于用途。你要办理租房、购房、装修，还是退休或离职销户提取？',['S1a']);
   }
   return result('unknown','这条问题还没有匹配到可靠的本地政策。可以说一下要办的业务，例如缴存、租房提取或贷款；也可拨打北京公积金热线010-12329。',['service']);
 }
@@ -294,12 +308,22 @@ const serviceNames = {
 };
 
 function forAgent(answer, text) {
-  const notice = answer.text.split('\n已失效的旧口径为');
+  const notice = answer.evidenceIds ? [answer.text] : answer.text.split('\n已失效的旧口径为');
   let reference = notice[0], old = notice[1] ? '每季或每月的旧标准已失效：' + notice[1] + ' 现行依据见2023年租房提取通知。' : '无';
-  if (answer.intent === 'contribution' && /(?:2025年|35[,]?811|35811)/.test(text) && /已被|2025 住房公积金年度/.test(reference)) {
+  if (!answer.evidenceIds && answer.intent === 'contribution' && /(?:2025年|35[,]?811|35811)/.test(text) && /已被|2025 住房公积金年度/.test(reference)) {
     old = '2025缴存年度基数上限35,811元，适用期截至2026年6月30日。';
     reference = '核算历史月份应选对应年度标准。2026年7月起适用2026年度通知。';
-    answer.sources = [sources.S5,sources.S4];
+    answer.sources = [sources.S5,sources.S4].filter(Boolean);
+  }
+  if (answer.evidenceIds && !['jurisdiction','account','outside','fraud'].includes(answer.intent)) {
+    const archived = updatedRows.filter(p => !p.active && inScope(p,text,answer.intent))
+      .map(p => ({p,score:relevantScore(text,p)})).filter(m => m.score >= 4)
+      .sort((a,b) => b.score-a.score)[0]?.p;
+    if (archived) {
+      old = '已失效，仅供核对历史办理口径。' + archived.text;
+      answer.sources = [...new Map([...answer.sources,sources[archived.source]].map(s => [s.id,s])).values()];
+      answer.evidenceIds = [...answer.evidenceIds,archived.id];
+    }
   }
   const question = reference.match(/[^。；！\n？]*[？?]/g)?.at(-1)?.trim();
   const short = reference.split(/[。\n]/).filter(Boolean)[0] || reference;
@@ -331,6 +355,7 @@ function grams(text) {
 export function retrievePolicy(question, history = [], options = {}) {
   const {text,topic} = contextual(question,history);
   const answer = answerQuestion(question,history,options);
+  if (answer.evidenceIds) return answer.evidenceIds.map(id => byId.get(id)).filter(Boolean).map(excerpt);
   if (['unknown','jurisdiction','outside','account','uncovered'].includes(answer.intent)) return [];
   const ids = new Set(answer.sources.map(s => s.id));
   if (ids.has('S6-original')) ids.add('S6');
@@ -343,7 +368,120 @@ export function retrievePolicy(question, history = [], options = {}) {
     const score = [...words].reduce((s,w) => s + Number(evidence.has(w)),0) + (answer.text.includes(p.text) ? 50 : 0);
     return {p,score};
   }).sort((a,b) => b.score - a.score).slice(0,4).map(({p}) => {
-    const src = p.source === 'S6' ? sources['S6-original'] : sources[p.source];
-    return {id:p.id,sourceId:src.id,title:src.title,url:src.url,text:p.text,active:p.active,scope:p.scope,date:p.date,type:src.id === 'S6-original' ? '官方原文' : p.type};
+    return excerpt(p);
   });
+}
+
+function excerpt(p) {
+  const src = sources[p.source];
+  return {id:p.id, sourceId:src.id, title:src.title, url:src.url, text:p.text, active:p.active, scope:p.scope, date:p.date, type:p.type};
+}
+
+// Dependencies describe the original policy clauses used by the templates above.
+// Text changes, moving a clause to a different authority, or disabling it require recalibration.
+const prerequisites = {
+  contribution:['S4.1','S4.2','S4.3','S4.4'], loan:['S6.2','S6.3','S6.4','S6.5'],
+  renovation:['S6.6'], mixed:['S6.2','S6.4','S6.6'],
+  rent:['S2.1','S2.2','S2.3','S2.4','S2.5','S2.6','S3.1','S3.2','S3.3','S3.4','S3.5'],
+  branch:['S3.7'], property_fee:['S7.1','S7.2','S7.4'], flexible:['S7.1','S7.3','S7.4'],
+  fraud:['S1a.14','S3.6'], family:['S1a.3'], retirement:['S1a.6'], exit:['S1a.7','S1a.8'],
+  divorce:['S1a.11'], succession:['S1a.10'], emigration:['S1a.9'], unpaid:['S1a.13'],
+  refund:['S1a.12'], purchase:['S1a.4','S1a.5'], withdrawal:['S1a.1','S1a.2','S7.2']
+};
+
+function relatedClauses(topic, text, mode) {
+  if (topic === 'branch' && /国管|中央国家机关/.test(text) && /贷款|能贷|首套|二套/.test(text)) return ['S8.1','S8.2'];
+  if (topic === 'contribution' && mode === 'agent' && /2025年|35[,]?811/.test(text)) return [...prerequisites.contribution,'S5.1'];
+  if (topic === 'rent' && /季度|4500|1500|6000.{0,6}到账/.test(text))
+    return mode === 'agent' ? ['S2.3','S2.4','S1b.1','S1b.2'] : ['S2.3','S2.4'];
+  if (topic === 'rent' && /(?:没有|无|没)(?:有)?(?:租房)?发票|无票/.test(text))
+    return /共享|配偶|一起/.test(text) ? ['S2.6'] : ['S3.2','S2.3','S2.4'];
+  if (topic === 'rent' && /工资.{0,4}比例|房租.{0,16}(?:超过|高于)/.test(text)) return [...prerequisites.rent,'S7.1','S7.2'];
+  if (topic === 'contribution' && !/缓缴|困难|降缴|降低.{0,4}比例|[0-4]%/.test(text)) return ['S4.1','S4.2','S4.3'];
+  return prerequisites[topic] || [];
+}
+
+function revision(row) {
+  let value = 2166136261;
+  for (const ch of [row.id,row.source,row.date,row.scope,row.type,row.active,row.text].join('\x1f'))
+    value = Math.imul(value ^ ch.codePointAt(0), 16777619);
+  return (value >>> 0).toString(36);
+}
+
+let indexedRows, checkedIds, updatedRows;
+function indexRevisions() {
+  if (indexedRows === policies) return;
+  checkedIds = new Set();
+  updatedRows = [];
+  for (const row of policies) {
+    if (checkedRevision[row.id] === revision(row)) checkedIds.add(row.id);
+    else updatedRows.push(row);
+  }
+  indexedRows = policies;
+}
+
+function inScope(row,text,topic) {
+  if (row.scope === '全国') return true;
+  if (topic === 'branch' && /国管|中央国家机关/.test(text)) return /国管|中央国家机关/.test(row.scope) || row.id === 'S3.7';
+  if (topic === 'branch') return row.id === 'S3.7' || text.includes(row.scope);
+  if (['北京','北京市','北京市管','市管'].includes(row.scope)) return true;
+  return text.includes(row.scope);
+}
+
+function relevantScore(text, row) {
+  const title = sources[row.source].title;
+  const words = grams(text), titleGrams = grams(title), bodyGrams = grams(row.text);
+  let common = 0, titleCommon = 0;
+  for (const term of words) {
+    if (bodyGrams.has(term)) common++;
+    if (titleGrams.has(term)) titleCommon++;
+  }
+  if (text.toLowerCase().includes(row.source.toLowerCase()) && row.source.length > 4) return 100;
+  return common + titleCommon + (normalized(title).length >= 2 && text.includes(normalized(title)) ? 8 : 0);
+}
+
+const searchTerms = {
+  contribution:'缴存基数上限缴存比例', loan:'贷款额度缴存年限', renovation:'装修提取发票金额',
+  rent:'租房提取', mixed:'装修提取贷款额度', flexible:'灵活就业', property_fee:'物业费'
+};
+
+function editedPolicyAnswer(text, topic, mode, day) {
+  indexRevisions();
+  const ids = relatedClauses(topic,text,mode);
+  const ready = ids.every(id => checkedIds.has(id));
+  const rank = row => relevantScore(text, row);
+  const current = updatedRows.filter(p => p.active && p.date <= day && inScope(p,text,topic));
+  // Newly published material can answer a new topic or replace an old answer when it is a direct match.
+  // Related words in the same broad document title alone are insufficient to choose an unrelated clause.
+  const matches = current.map(p => ({p, score:rank(p)})).sort((a,b) => b.score-a.score || b.p.date.localeCompare(a.p.date));
+  let selected = matches.filter(m => m.score >= 4 && (ids.includes(m.p.id) || !Object.hasOwn(checkedRevision,m.p.id)));
+  if (ready && !selected.length && ['contribution','loan','renovation'].includes(topic)) {
+    const latestRule = ids.map(id => byId.get(id)?.date || '').sort().at(-1);
+    selected = current.filter(p => !Object.hasOwn(checkedRevision,p.id) && p.date >= latestRule)
+      .map(p => ({p,score:relevantScore(searchTerms[topic],p)}))
+      .filter(m => m.score >= 7).sort((a,b) => b.score-a.score || b.p.date.localeCompare(a.p.date));
+  }
+  if (!ready && !selected.length) {
+    // A revised required clause is the strongest evidence for an otherwise incomplete calculation.
+    // Do not synthesize a number from the remaining unchanged portions of a partially updated rule.
+    selected = matches.filter(m => ids.includes(m.p.id));
+    if (!selected.length && searchTerms[topic]) {
+      const terms = searchTerms[topic];
+      selected = current.filter(p => !Object.hasOwn(checkedRevision,p.id) && relevantScore(terms,p) >= 5)
+        .map(p => ({p,score:rank(p)})).sort((a,b) => b.score-a.score);
+    }
+  }
+  if (selected.length) {
+    const top = selected[0].p;
+    const prefix = ['contribution','loan','renovation','rent','mixed'].includes(topic)
+      ? '相关条款已更新，计算规则待复核。当前有效条款如下。\n' : '';
+    return {...result(topic === 'unknown' || topic === 'loan_gap' ? 'policy_document' : topic,prefix + top.text,[top.source]), evidenceIds:[top.id]};
+  }
+  if (ready) {
+    if (mode === 'agent' && updatedRows.some(p => !p.active && inScope(p,text,topic) && rank(p) >= 4))
+      return {...result(topic,'当前未找到与该历史材料匹配的现行条款，请核对现行文件。',['service']),evidenceIds:[]};
+    return null;
+  }
+  if (topic === 'fraud') return {...result(topic,'请按真实情况办理。当前知识库缺少核实这项行为与处理后果的有效条款。',['service']), evidenceIds:[]};
+  return {...result(topic,'当前知识库缺少已核实、适用于这一问题的有效条款。请查现行官方文件或拨打北京公积金热线010-12329。',['service']), evidenceIds:[]};
 }
