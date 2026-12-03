@@ -4,11 +4,11 @@
     {
       "id": "S1a",
       "title": "住房公积金提取业务问答（仍有效部分）",
-      "url": "https://gjj.beijing.gov.cn/web/zwfw5/1747335/1747336/10903657/index.html",
       "date": "2021-08-13",
       "scope": "北京市",
       "type": "官方原文",
       "active": true,
+      "url": "https://gjj.beijing.gov.cn/web/zwfw5/1747335/1747336/10903657/index.html",
       "clauses": [
         {
           "id": "S1a.1",
@@ -71,11 +71,11 @@
     {
       "id": "S1b",
       "title": "住房公积金提取业务问答（已失效部分）",
-      "url": "https://gjj.beijing.gov.cn/web/zwfw5/1747335/1747336/10903657/index.html",
       "date": "2021-08-13",
       "scope": "北京市",
       "type": "官方原文",
       "active": false,
+      "url": "https://gjj.beijing.gov.cn/web/zwfw5/1747335/1747336/10903657/index.html",
       "clauses": [
         {
           "id": "S1b.1",
@@ -90,11 +90,11 @@
     {
       "id": "S2",
       "title": "《关于进一步优化租房提取业务的通知》政策解读",
-      "url": "https://gjj.beijing.gov.cn/web/zwgk61/2024zcjd/436439747/index.html",
       "date": "2023-06-05",
       "scope": "北京市",
       "type": "官方原文",
       "active": true,
+      "url": "https://gjj.beijing.gov.cn/web/zwgk61/2024zcjd/436439747/index.html",
       "clauses": [
         {
           "id": "S2.1",
@@ -125,11 +125,11 @@
     {
       "id": "S3",
       "title": "租房申请提取住房公积金操作详解",
-      "url": "https://gjj.beijing.gov.cn/web/zwfw5/386727/386730/386732/11098834/index.html",
       "date": "2026-06-12",
       "scope": "北京市",
       "type": "官方原文",
       "active": true,
+      "url": "https://gjj.beijing.gov.cn/web/zwfw5/386727/386730/386732/11098834/index.html",
       "clauses": [
         {
           "id": "S3.1",
@@ -164,11 +164,11 @@
     {
       "id": "S4",
       "title": "《关于2026住房公积金年度缴存有关问题的通知》政策解读",
-      "url": "https://gjj.beijing.gov.cn/web/zwgk61/2024zcjd/744103386/index.html",
       "date": "2026-08-24",
       "scope": "北京市",
       "type": "官方原文",
       "active": true,
+      "url": "https://gjj.beijing.gov.cn/web/zwgk61/2024zcjd/744103386/index.html",
       "clauses": [
         {
           "id": "S4.1",
@@ -191,11 +191,11 @@
     {
       "id": "S5",
       "title": "2025 住房公积金年度缴存基数（京报网转载官网）",
-      "url": "https://news.bjd.com.cn/2025/09/18/11313704.shtml",
       "date": "2025-09-18",
       "scope": "北京市",
       "type": "官方原文转载",
       "active": false,
+      "url": "https://news.bjd.com.cn/2025/09/18/11313704.shtml",
       "clauses": [
         {
           "id": "S5.1",
@@ -206,11 +206,11 @@
     {
       "id": "S6",
       "title": "《关于进一步优化调整本市房地产政策的通知》（光明网报道）",
-      "url": "https://m.gmw.cn/2026-08/08/content_1304544959.htm",
       "date": "2026-08-07",
       "scope": "北京市",
       "type": "媒体转述",
       "active": true,
+      "url": "https://m.gmw.cn/2026-08/08/content_1304544959.htm",
       "clauses": [
         {
           "id": "S6.1",
@@ -241,11 +241,11 @@
     {
       "id": "S7",
       "title": "国务院关于修改《住房公积金管理条例》的决定（解读）",
-      "url": "https://www.gov.cn/zhengce/202608/content_7078586.htm",
       "date": "2026-08-19",
       "scope": "全国",
       "type": "官方原文",
       "active": true,
+      "url": "https://www.gov.cn/zhengce/202608/content_7078586.htm",
       "clauses": [
         {
           "id": "S7.1",
@@ -268,11 +268,11 @@
     {
       "id": "S8",
       "title": "国管公积金新政报道（光明网）",
-      "url": "https://m.gmw.cn/2026-08/24/content_1304553129.htm",
       "date": "2026-08-24",
       "scope": "国管",
       "type": "媒体转述",
       "active": true,
+      "url": "https://m.gmw.cn/2026-08/24/content_1304553129.htm",
       "clauses": [
         {
           "id": "S8.1",
