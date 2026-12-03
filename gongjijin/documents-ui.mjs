@@ -3,6 +3,8 @@ import { createDocumentStore } from './document-store.mjs';
 const $ = (id) => document.getElementById(id);
 const store = createDocumentStore();
 const library = $('library');
+const secure = window.isSecureContext;
+const sessionKey = 'gongjijin.policy-documents.maintainer';
 let documents = [];
 let revision;
 let selected;
@@ -10,6 +12,19 @@ let edit;
 let connected = false;
 let busy = false;
 let loaded = false;
+
+function savedPassphrase() {
+  try { return secure && sessionStorage.getItem(sessionKey); }
+  catch { return null; }
+}
+
+function rememberPassphrase(value) {
+  try {
+    if (value) sessionStorage.setItem(sessionKey, value);
+    else sessionStorage.removeItem(sessionKey);
+    return true;
+  } catch { return false; } // Login still works when the browser blocks storage.
+}
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -70,7 +85,7 @@ function reportedError(error) {
 function syncControls() {
   $('access-state').textContent = connected ? '维护权限已连接' : '公开只读';
   $('connect-open').hidden = connected;
-  $('logout').hidden = !connected;
+  $('logout').hidden = !connected && !savedPassphrase();
   $('new-doc').hidden = !connected;
   for (const id of ['connect-open','logout','new-doc','cancel-edit','back-list','search']) $(id).disabled = busy;
   $('fields').disabled = busy;
@@ -377,7 +392,22 @@ async function load() {
   lock(true);
   notify();
   try {
-    adopt(await store.load());
+    let snapshot;
+    const saved = !connected && savedPassphrase();
+    if (saved) {
+      try {
+        snapshot = await store.connect(saved);
+        connected = true;
+      } catch (error) {
+        if (error.code === 'AUTH' || error.code === 'PERMISSION') {
+          rememberPassphrase('');
+          notify('上次的维护口令已失效或缺少权限，请重新登录。', {error:true});
+        } else {
+          notify('暂时无法恢复维护登录，可以先查看公开文档。', {retry:load,retryLabel:'重新连接'});
+        }
+      }
+    }
+    adopt(snapshot ?? await store.load());
     list();
     detail();
   } catch (error) {
@@ -387,7 +417,6 @@ async function load() {
   } finally { lock(false); }
 }
 
-const secure = window.isSecureContext;
 $('connect-open').addEventListener('click', () => {
   if (busy) return;
   $('token').value = '';
@@ -417,12 +446,13 @@ $('login-form').addEventListener('submit', async (event) => {
   $('login-error').textContent = '正在验证仓库权限…';
   try {
     const snapshot = await store.connect(token);
+    const remembered = rememberPassphrase(token);
     connected = true;
     adopt(snapshot);
     $('login-dialog').close();
     list();
     detail();
-    notify('已连接公积金政策文档仓库，可以新增、编辑和删除文档。');
+    notify(remembered ? '已登录，刷新此标签页后可以继续维护。' : '已登录。浏览器限制了会话存储，刷新后需要重新输入维护口令。');
   } catch {
     store.disconnect();
     connected = false;
@@ -432,8 +462,11 @@ $('login-form').addEventListener('submit', async (event) => {
 });
 $('logout').addEventListener('click', async () => {
   if (busy || !leaveEdit()) return;
+  rememberPassphrase('');
   store.disconnect();
   connected = false;
+  adopt({documents:[],revision:null});
+  list();
   notify();
   detail();
   syncControls();
