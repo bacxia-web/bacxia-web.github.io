@@ -1,10 +1,18 @@
 :root {
   color-scheme:light;
-  --ink:#19342d;
-  --muted:#536761;
-  --green:#174c40;
-  --line:#dce4df;
-  --pale:#f2f5f1;
+  /* Mossbell 产品界面层 · https://mossbell.cn/design-system/ */
+  --paper:#FFFFFF;
+  --canvas:#FAF8F6;
+  --surface:#F5F2EF;
+  --ink:#1C1410;
+  --muted:#6F6660;
+  --accent:#D8000F;
+  --selection:#FFF0EF;
+  --line:#E9E4DF;
+  --rule:#DDD6D0;
+  --border:#968B82;
+  --disabled:#E8E3DF;
+  --scrim:#1C141080;
   --body:"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
   font:100%/1.55 var(--body);
 }
@@ -15,8 +23,17 @@
 
 body {
   margin:0;
-  background:#fff;
+  background:var(--canvas);
   color:var(--ink);
+}
+
+a {
+  color:var(--ink);
+}
+
+::selection {
+  color:var(--ink);
+  background:var(--selection);
 }
 
 button,textarea {
@@ -33,7 +50,7 @@ button {
 }
 
 button:focus-visible,a:focus-visible {
-  outline:3px solid #378c75;
+  outline:3px solid var(--ink);
   outline-offset:3px;
 }
 
@@ -63,7 +80,7 @@ button:disabled {
   height:auto;
   clip-path:none;
   padding:8px;
-  background:#fff;
+  background:var(--paper);
 }
 
 .app {
@@ -76,8 +93,8 @@ button:disabled {
 
 .rail {
   min-height:0;
-  background:#f0f4ef;
-  border-right:1px solid #d7e1d9;
+  background:var(--paper);
+  border-right:1px solid var(--line);
   display:flex;
   flex-direction:column;
   padding:30px 19px 20px;
@@ -88,7 +105,7 @@ button:disabled {
   align-items:center;
   gap:11px;
   padding:0 9px;
-  color:#163d32;
+  color:var(--ink);
   font-family:Georgia,"Times New Roman",serif;
   font-size:29px;
   line-height:1;
@@ -105,8 +122,8 @@ button:disabled {
   width:32px;
   height:32px;
   padding-bottom:7px;
-  color:white;
-  background:var(--green);
+  color:var(--paper);
+  background:var(--ink);
   border-radius:9px 9px 9px 2px;
 }
 
@@ -131,16 +148,16 @@ button:disabled {
   gap:10px;
   margin:38px 0 34px;
   padding:9px 14px;
-  border:1px solid var(--green);
+  border:1px solid var(--ink);
   border-radius:8px;
-  background:var(--green);
-  color:white;
+  background:var(--ink);
+  color:var(--paper);
   font-weight:600;
   font-size:.92rem;
 }
 
 .new-chat:hover,.send:hover:not(:disabled) {
-  background:#0f3c31;
+  background:var(--muted);
 }
 
 .plus,.menu span,.send-icon {
@@ -169,7 +186,7 @@ button:disabled {
 
 .history-label,.examples-title {
   font-size:.81rem;
-  color:#4d6358;
+  color:var(--muted);
   font-weight:650;
   letter-spacing:.07em;
 }
@@ -180,7 +197,7 @@ button:disabled {
 
 .empty-history {
   font-size:.85rem;
-  color:#66766d;
+  color:var(--muted);
   padding:0 9px;
   margin:4px 0;
 }
@@ -199,7 +216,11 @@ button:disabled {
 }
 
 .chat-row:hover,.chat-row.current {
-  background:#dee8df;
+  background:var(--surface);
+}
+
+.chat-row.current {
+  background:linear-gradient(to right,var(--accent) 3px,var(--surface) 3px);
 }
 
 .chat-open,.chat-remove {
@@ -227,14 +248,14 @@ button:disabled {
 
 .chat-open small {
   font-size:.72rem;
-  color:#5b6c60;
+  color:var(--muted);
 }
 
 .chat-remove {
   width:28px;
   height:30px;
   flex-shrink:0;
-  color:#566b5f;
+  color:var(--muted);
   font-size:1.1rem;
   opacity:.2;
 }
@@ -246,9 +267,9 @@ button:disabled {
 .portfolio {
   margin-top:16px;
   padding:16px 9px 0;
-  border-top:1px solid #d0ddd2;
+  border-top:1px solid var(--rule);
   font-size:.84rem;
-  color:#475c52;
+  color:var(--ink);
   text-decoration:none;
 }
 
@@ -263,12 +284,27 @@ button:disabled {
   flex-direction:column;
 }
 
+.bar,.docs-bar {
+  position:relative;
+  background:var(--paper);
+}
+
+/* 3∶1∶4 品牌线画在页眉内，不占用布局高度。 */
+.bar::after,.docs-bar::after {
+  content:"";
+  position:absolute;
+  inset:auto 0 -1px;
+  height:4px;
+  pointer-events:none;
+  background:linear-gradient(to right,var(--ink) 37.5%,var(--accent) 37.5% 50%,var(--surface) 50%);
+}
+
 .bar {
   min-height:70px;
   display:flex;
   align-items:center;
   justify-content:space-between;
-  border-bottom:1px solid #e2e8e3;
+  border-bottom:1px solid var(--line);
   padding:0 clamp(20px,4.5vw,74px);
   gap:12px;
 }
@@ -281,7 +317,7 @@ button:disabled {
 .documents-entry {
   margin-left:auto;
   padding:8px 10px;
-  color:var(--green);
+  color:var(--ink);
   font-size:.88rem;
   font-weight:600;
   text-decoration:underline;
@@ -291,10 +327,10 @@ button:disabled {
 
 .modes {
   display:inline-flex;
-  border:1px solid #dce4de;
+  border:1px solid var(--rule);
   padding:3px;
   border-radius:9px;
-  background:#f2f5f1;
+  background:var(--surface);
 }
 
 .modes button {
@@ -303,13 +339,13 @@ button:disabled {
   border-radius:6px;
   padding:5px 13px;
   font-size:.84rem;
-  color:#56675f;
+  color:var(--muted);
 }
 
 .modes button[aria-pressed=true] {
-  color:#184537;
-  background:#fff;
-  box-shadow:0 1px 4px #203e301b;
+  color:var(--accent);
+  background:var(--paper);
+  box-shadow:inset 0 0 0 1px var(--rule);
   font-weight:650;
 }
 
@@ -339,7 +375,7 @@ button:disabled {
   display:flex;
   align-items:center;
   gap:9px;
-  color:#476b59;
+  color:var(--muted);
   font-size:.82rem;
   letter-spacing:.12em;
   font-weight:650;
@@ -348,7 +384,7 @@ button:disabled {
 .eyebrow span {
   width:22px;
   height:2px;
-  background:#648971;
+  background:var(--muted);
 }
 
 .heading h1 {
@@ -358,7 +394,7 @@ button:disabled {
   font-weight:700;
   line-height:1.17;
   margin:13px 0 12px;
-  color:#153d31;
+  color:var(--ink);
 }
 
 .heading p {
@@ -382,16 +418,16 @@ button:disabled {
   align-items:flex-start;
   text-align:left;
   gap:12px;
-  border:1px solid #dce4df;
+  border:1px solid var(--line);
   border-radius:11px;
-  background:#fbfcfa;
+  background:var(--paper);
   padding:17px 16px;
   transition:background .15s,border-color .15s;
 }
 
 .example:hover {
-  background:#eff5ee;
-  border-color:#9fb3a6;
+  background:var(--surface);
+  border-color:var(--border);
 }
 
 .glyph {
@@ -401,8 +437,8 @@ button:disabled {
   place-items:center;
   flex-shrink:0;
   border-radius:9px;
-  background:#e6eee6;
-  color:#34644e;
+  background:var(--surface);
+  color:var(--ink);
   font-size:1.05rem;
   line-height:1;
   font-family:Georgia,"Songti SC",serif;
@@ -421,26 +457,26 @@ button:disabled {
 
 .example small {
   font-size:.86rem;
-  color:#4c6155;
+  color:var(--muted);
   line-height:1.48;
 }
 
 .composer-area {
   padding:14px 0 max(14px,env(safe-area-inset-bottom));
-  background:#fff;
+  background:var(--canvas);
 }
 
 .composer {
-  border:1px solid #afc2b5;
+  border:1px solid var(--border);
   border-radius:14px;
   padding:13px 14px 10px;
-  background:white;
-  box-shadow:0 3px 16px #203f2e0a;
+  background:var(--paper);
 }
 
 .composer:focus-within {
-  border-color:#628b74;
-  box-shadow:0 0 0 2px #2c715412;
+  border-color:var(--ink);
+  outline:2px solid var(--ink);
+  outline-offset:1px;
 }
 
 .composer textarea {
@@ -457,7 +493,7 @@ button:disabled {
 }
 
 .composer textarea::placeholder {
-  color:#748078;
+  color:var(--muted);
 }
 
 .composer-foot {
@@ -470,14 +506,14 @@ button:disabled {
 
 .keyboard-tip,.notice {
   font-size:.73rem;
-  color:#67766a;
+  color:var(--muted);
 }
 
 .send {
   border:0;
   border-radius:7px;
-  color:white;
-  background:var(--green);
+  color:var(--paper);
+  background:var(--ink);
   font-size:.85rem;
   padding:6px 12px;
   display:inline-flex;
@@ -486,8 +522,8 @@ button:disabled {
 }
 
 .send:disabled {
-  background:#e0e9e1;
-  color:#677d6d;
+  background:var(--disabled);
+  color:var(--muted);
 }
 
 .send-icon {
@@ -544,7 +580,7 @@ button:disabled {
 }
 
 .speaker {
-  color:#456856;
+  color:var(--ink);
   font-size:.76rem;
   font-weight:650;
   margin:0 0 5px;
@@ -556,8 +592,8 @@ button:disabled {
 }
 
 .user .bubble {
-  background:#e9f1e9;
-  border:1px solid #dfebdf;
+  background:var(--surface);
+  border:1px solid var(--line);
   border-radius:13px 13px 3px 13px;
   padding:8px 14px;
   white-space:pre-wrap;
@@ -586,12 +622,12 @@ button:disabled {
 }
 
 .bubble a,.sources a {
-  color:#245d48;
+  color:var(--ink);
   text-underline-offset:3px;
 }
 
 .sources {
-  border-left:2px solid #9ab3a0;
+  border-left:2px solid var(--rule);
   margin-top:11px;
   padding-left:12px;
   display:flex;
@@ -604,7 +640,7 @@ button:disabled {
 }
 
 .sources strong {
-  color:#5d7061;
+  color:var(--muted);
 }
 
 .sources a {
@@ -612,18 +648,18 @@ button:disabled {
 }
 
 .waiting {
-  color:#5c7061;
+  color:var(--muted);
   font-size:.94rem;
 }
 
 .error-note {
-  color:#88523a;
+  color:var(--ink);
 }
 
 .retry {
   font-size:.85rem;
-  border:1px solid #bccbbd;
-  background:white;
+  border:1px solid var(--border);
+  background:var(--paper);
   border-radius:6px;
   padding:4px 10px;
   margin-top:7px;
@@ -687,7 +723,7 @@ button:disabled {
     display:block;
     position:fixed;
     inset:0;
-    background:#152a2180;
+    background:var(--scrim);
     border:0;
     z-index:10;
   }
