@@ -358,7 +358,7 @@ async function publish(change) {
     list();
     detail();
     library.dataset.view = remove ? 'list' : 'reader';
-    notify('已' + (remove ? '删除' : '保存') + '《' + title + '》。网站发布后，公开问答会采用这一版。',{commitUrl:result.commitUrl,scroll:true});
+    notify('已在文档仓库' + (remove ? '删除' : '保存') + '《' + title + '》。自动发布完成后，公开文档目录和问答将使用新版。',{commitUrl:result.commitUrl,scroll:true});
   } catch (error) {
     if (error?.code === 'CONFLICT') await refreshConflict(change);
     else notify(reportedError(error) + (remove ? '' : ' 你的草稿已保留。'),{
@@ -422,7 +422,7 @@ $('login-form').addEventListener('submit', async (event) => {
     $('login-dialog').close();
     list();
     detail();
-    notify('已连接仓库，可以新增、编辑和删除文档。');
+    notify('已连接公积金政策文档仓库，可以新增、编辑和删除文档。');
   } catch {
     store.disconnect();
     connected = false;

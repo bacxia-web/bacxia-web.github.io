@@ -1,0 +1,85 @@
+name: Publish Gongjijin policy documents
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: publish-gongjijin-policies
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out the website
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Read the private policy repository
+        uses: actions/checkout@v4
+        with:
+          repository: bacxia-web/gongjijin-policy-docs
+          ref: main
+          path: .gongjijin-policy-source
+          ssh-key: ${{ secrets.GONGJIJIN_SOURCE_READ_KEY }}
+          ssh-strict: true
+          persist-credentials: false
+          submodules: false
+          sparse-checkout: /documents.json
+          sparse-checkout-cone-mode: false
+
+      - name: Export and commit the public document catalog
+        id: export
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_dir="$GITHUB_WORKSPACE/.gongjijin-policy-source"
+          mode=$(git -C "$source_dir" ls-tree HEAD -- documents.json | cut -d' ' -f1)
+          if [[ "$mode" != 100644 ]]; then
+            echo "::error::Expected a regular documents.json file in the policy repository"
+            exit 1
+          fi
+          git -C "$source_dir" show HEAD:documents.json > "$RUNNER_TEMP/gongjijin-source.json"
+          target=gongjijin/documents.json
+          node .github/scripts/export-gongjijin.mjs "$RUNNER_TEMP/gongjijin-source.json" "$GITHUB_WORKSPACE/$target"
+          git add -- "$target"
+          if git diff --cached --quiet -- "$target"; then
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Publish updated Gongjijin policy documents" -- "$target"
+          git push origin HEAD:refs/heads/main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the catalog on GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANGED: ${{ steps.export.outputs.changed }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$CHANGED" != true && "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
+            public="$RUNNER_TEMP/gongjijin-public.json"
+            url="https://mossbell.cn/gongjijin/documents.json?verify=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+              --max-time 25 --retry 2 --header 'Cache-Control: no-cache' "$url" --output "$public"
+            if ! jq -e 'type == "object" and .version == 1 and (.documents | type == "array")' "$public" > /dev/null; then
+              echo "::error::The website returned an invalid catalog. A later run will recheck it."
+              exit 1
+            fi
+            if cmp --silent "$public" gongjijin/documents.json; then
+              echo "The public catalog is up to date."
+              exit 0
+            fi
+          fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --jq .status
