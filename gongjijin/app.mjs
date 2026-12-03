@@ -1,4 +1,8 @@
+import * as runtime from './runtime.mjs';
+
 const $ = (id) => document.getElementById(id);
+const semanticNotice = $('semantic-notice');
+if (semanticNotice) semanticNotice.hidden = !runtime.understandingEndpoint;
 const historyKey = 'mossbell.housing-fund.conversations.v1';
 const modes = {
   citizen: {
@@ -213,9 +217,12 @@ async function respond(chat) {
   if (current?.id === chat.id) { renderMessages(); updateComposer(); goToEnd(); }
   try {
     const { replyToQuestion } = await import('./reply.mjs');
-    const history = chat.messages.slice(0,-1).map(({role,text}) => ({role,content:text,text}));
+    const history = chat.messages.slice(0,-1)
+      .filter(message => message.role === 'user')
+      .map(({text,semanticQuestion}) => ({role:'user', content:text, semanticQuestion}));
     const reply = await replyToQuestion(last.text, history, {mode:chat.mode});
     if (!reply || typeof reply.text !== 'string' || !reply.text.trim()) throw new Error('empty answer');
+    if (reply.semanticQuestion) last.semanticQuestion = reply.semanticQuestion;
     chat.messages.push({role:'assistant',text:reply.text,sources:Array.isArray(reply.sources) ? reply.sources.filter(Boolean) : []});
     if (current?.id === chat.id) $('status').textContent = '回答已完成';
   } catch {

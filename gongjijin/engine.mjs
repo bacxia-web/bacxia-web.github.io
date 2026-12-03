@@ -25,7 +25,7 @@ const checkedRevision = {
 
 const topics = [
   ['fraud', /假材料|虚假材料|套取|套现|骗提|假发票|伪造|合同.{0,10}(?:写高|虚报)|虚增租金/],
-  ['account', /(?:查|查询|查查|我的).{0,12}(?:余额|进度)|账户.{0,8}(?:还有|有多少)|我的.{0,10}审批.{0,8}(?:到|进度)|申请.{0,8}(?:到哪|到哪一步|进度)/],
+  ['account', /(?:公积金|账户).{0,7}(?:余额|还剩|剩下多少)|(?:查|看看|还有|剩下|现在).{0,8}(?:账户里|账户上|账上).{0,7}(?:钱|金额)|(?:账户里|账户上|账上).{0,8}(?:还有|剩下|剩多少|剩了多少|有几块)|(?:查|查询|查查|我的).{0,12}(?:余额|进度)|账户.{0,8}(?:还有|有多少)|我的.{0,10}审批.{0,8}(?:到|进度)|申请.{0,8}(?:到哪|到哪一步|进度)/],
   ['branch', /国管|铁路分中心|中直机关|中央国家机关|中央直属机关/],
   ['property_fee', /物业费/], ['flexible', /灵活就业|自由职业|非全日制|个体工商户/],
   ['loan_gap', /贷款利率|房贷利率|首付|贷款(?:的)?(?:期限|利息)|最长.{0,4}贷.{0,3}年/],
@@ -58,7 +58,10 @@ function contextual(question, history) {
     const continuation = /^(?:那|如果|假定|假设|改成|换成|按|对[，,]|补充|刚才|我是|其实|我?(?:今年刚|去年|上年)|基数是|比例是)/.test(text);
     const short = text.length <= 36 && /%|成|首套|二套|发票|[一二两三四五六七八九十\d]年|个月|单人|夫妻|一人|两人|\d.*(?:元|万|千|[wk])|北京|上海|国管|商品房|公租房|无房/.test(text);
     const slot = next === topic || next === 'unknown' || (topic === 'withdrawal' && next === 'rent');
-    const follow = previous && slot && (continuation || (next === 'unknown' && short) ||
+    const independentDetails = /(?:每个?月|一个月).{0,12}[零一二两三四五六七八九十百千\d]|[零一二两三四五六七八九十百\d](?:[.\d]*[万千元块wk]|[零一二两三四五六七八九十百]*[万千])/.test(text);
+    const standalone = independentDetails && /(?:公积金|贷款|我的账户|房租).*(?:多少|怎么办|咋办|能不能|能否|如何|怎么样)/.test(text) &&
+      !(continuation && /改成|换成|改为|调整为/.test(text));
+    const follow = previous && slot && !standalone && (continuation || (next === 'unknown' && short) ||
       (topic === 'loan' && short && /^(?:夫妻|两人|单人|一个人|首套|二套)/.test(text)));
     const previousBranch = previous.match(/国管|铁路分中心|中直机关|中央国家机关|中央直属机关/);
     const keepBranch = previousBranch && topic === 'branch' && continuation && ['loan','rent','renovation','exit','contribution'].includes(next) && !/市管|北京中心/.test(text);
@@ -263,6 +266,8 @@ function dispatch(text, topic, mode, day) {
   const purchaseElsewhere = /(?:京外|北京以外|外地|天津|河北).{0,6}(?:购房|买房|住房)|(?:购房|买房).{0,4}(?:京外|外地|天津|河北)/.test(text);
   const explicitBeijing = /(?:在)?北京(?:市管)?(?:交的|缴纳|缴存)|在京缴存|缴存地(?:是|在|为)?北京/.test(text);
   const residenceOnly = /(?:户口|户籍|老家|身份证).{0,6}(?:在|是|属)|(?:籍|户口|户籍|人)[，,。]/.test(text);
+  if (/(?:不在|并非在|不是在|不是)(?:北京|京)(?:市管)?(?:缴存|缴纳|缴费|交|工作|上班)/.test(text))
+    return result('jurisdiction','请按实际缴存地的公积金政策办理，可向当地住房公积金管理中心核实。');
   if (foreignCity.test(text) && !(explicitBeijing && (purchaseElsewhere || residenceOnly)) &&
       !(topic === 'purchase' && purchaseElsewhere && !/异地缴存|在(?:天津|河北)缴/.test(text)))
     return result('jurisdiction','这里收录的是北京政策。其他城市的缴存基数、提取额度和办理条件，请查当地住房公积金管理中心。');
@@ -343,6 +348,11 @@ export function answerQuestion(question, history = [], options = {}) {
   const ctx = contextual(question, history);
   const answer = dispatch(ctx.text,ctx.topic,mode,day);
   answer.canUseModel = policyExplanations.has(answer.intent) && !/[？?]|[0-9一二三四五六七八九十百千万][,0-9]*(?:元|万元)/.test(answer.text);
+  // Only an unresolved intent or a missing input that is expressed colloquially warrants interpretation.
+  const clarification = /[？?]/.test(answer.text);
+  const interpretable = ['contribution','rent','loan','renovation','purchase','withdrawal','exit'];
+  answer.needsSemantic = !answer.evidenceIds && !!ctx.text &&
+    (answer.intent === 'unknown' || (clarification && interpretable.includes(answer.intent)));
   return mode === 'agent' ? forAgent(answer, ctx.text) : answer;
 }
 

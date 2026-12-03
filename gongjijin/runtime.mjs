@@ -1,2 +1,4 @@
-// GitHub Pages 使用浏览器中的政策引擎。本地模型服务启动时会提供自己的同源地址。
+// 云函数就绪后在此配置 HTTPS 地址。本机服务会按环境生成同名模块。
+export const understandingEndpoint = '';
+// 旧版前端曾使用这个地址请求完整答复。
 export const answerEndpoint = '';
