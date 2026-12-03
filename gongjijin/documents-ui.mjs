@@ -61,7 +61,7 @@ function notify(message = '', {error = false, retry, retryLabel = '重试', comm
 
 function reportedError(error) {
   // Only our own, fixed messages reach the page. Transport errors can contain credentials.
-  if (['AUTH','UNAUTHORIZED','FORBIDDEN','PERMISSION'].includes(error?.code)) return '仓库未授权本次操作，请检查令牌权限。';
+  if (['AUTH','UNAUTHORIZED','FORBIDDEN','PERMISSION'].includes(error?.code)) return '请检查维护口令是否有修改政策文档的权限。';
   if (['NETWORK','OFFLINE'].includes(error?.code)) return '网络连接失败，请重新连接后重试。';
   if (error?.code === 'VALIDATION') return '资料未通过校验，请检查文档信息和条款。';
   return '操作未完成，请检查网络连接或仓库权限。';
@@ -412,7 +412,7 @@ $('login-form').addEventListener('submit', async (event) => {
   if (!secure || busy) return;
   const token = $('token').value.trim();
   $('token').value = '';
-  if (!token) { $('login-error').textContent = '请输入维护令牌。'; return; }
+  if (!token) { $('login-error').textContent = '请输入维护口令。'; return; }
   lock(true);
   $('login-error').textContent = '正在验证仓库权限…';
   try {
@@ -426,7 +426,7 @@ $('login-form').addEventListener('submit', async (event) => {
   } catch {
     store.disconnect();
     connected = false;
-    $('login-error').textContent = '连接未完成。请检查网络、令牌有效期及指定仓库的 Contents 读写权限。';
+    $('login-error').textContent = '连接失败。请检查网络，并确认维护口令仍在有效期内，且有政策文档仓库的 Contents 读写权限。';
     $('token').focus();
   } finally { lock(false); }
 });

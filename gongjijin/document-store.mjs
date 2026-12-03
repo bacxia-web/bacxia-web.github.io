@@ -42,11 +42,11 @@ async function github(url, token, options = {}) {
       : '连接 GitHub 失败，请检查网络后重试。');
   }
   if (response.ok) return response.json();
-  if (response.status === 401) throw issue('AUTH', 'GitHub 没有接受这个令牌，请检查有效期后重新连接。');
+  if (response.status === 401) throw issue('AUTH', '维护口令无效或已过期，请核对后重新登录。');
   if (response.status === 403 && response.headers.get('x-ratelimit-remaining') === '0')
     throw issue('RATE_LIMIT', 'GitHub 当前请求额度已用完，请稍后重试。');
   if (response.status === 403 || response.status === 404)
-    throw issue('PERMISSION', '请确认令牌已获 gongjijin-policy-docs 仓库的 Contents 读写权限。');
+    throw issue('PERMISSION', '请确认维护口令有 gongjijin-policy-docs 仓库的 Contents 读写权限。');
   if (response.status === 409) throw issue('CONFLICT', '仓库已有更新，请读取最新版本，再决定如何合并修改。');
   if (response.status === 422) throw issue('REJECTED', 'GitHub 未接受提交，请检查仓库写入规则或重新加载最新版本。');
   throw issue('UPSTREAM', 'GitHub 暂时无法完成操作（HTTP ' + response.status + '）。');
@@ -76,7 +76,7 @@ export function createDocumentStore() {
     async connect(input) {
       if (!globalThis.isSecureContext) throw issue('HTTPS', '请通过 HTTPS 打开本站再连接维护账号。');
       const candidate = String(input || '').trim();
-      if (!candidate) throw issue('AUTH', '请输入公积金政策文档仓库的 GitHub 令牌。');
+      if (!candidate) throw issue('AUTH', '请输入维护口令。');
       token = '';
       const expected = ++generation;
       const repo = await github(repositoryApi, candidate);
